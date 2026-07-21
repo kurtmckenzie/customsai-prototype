@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CustomsAI Jamaica</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ────────────────────────────────────────────────────────── */
+:root{
+  --bg:#080d1a; --surf:#0f1726; --surf2:#162035; --surf3:#1d2a44;
+  --border:rgba(255,255,255,0.06); --border2:rgba(255,255,255,0.12); --border3:rgba(0,200,150,0.25);
+  --text:#e8edf8; --muted:#4e6080; --muted2:#7a90b8;
+  --green:#00c896; --green2:#00a37a; --green3:rgba(0,200,150,0.1); --green-glow:rgba(0,200,150,0.25);
+  --gold:#f5a623; --gold2:rgba(245,166,35,0.1);
+  --red:#e63946; --red2:rgba(230,57,70,0.1);
+  --blue:#4f8ef7; --blue2:rgba(79,142,247,0.1);
+  --purple:#a78bfa; --purple2:rgba(167,139,250,0.1);
+  --wa:#00a884; --wa-bg:#efeae2; --wa-out:#d9fdd3;
+  --syne:'Syne',sans-serif; --body:'Instrument Sans',sans-serif; --mono:'JetBrains Mono',monospace;
+  --r:10px; --r2:14px; --r3:20px; --rfull:999px;
+  --sh:0 8px 32px rgba(0,0,0,.45); --sh2:0 24px 80px rgba(0,0,0,.65);
+  --sh-green:0 0 40px rgba(0,200,150,0.15);
+  --transition:.25s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:var(--body);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+/* ── SCREEN SYSTEM ─────────────────────────────────────────────────── */
+.screen{position:fixed;inset:0;display:none;opacity:0;transition:opacity .35s ease}
+.screen.active{display:flex;opacity:1}
+.screen.slide-in{animation:slideIn .35s var(--transition) forwards}
+.screen.slide-out{animation:slideOut .3s var(--transition) forwards}
+@keyframes slideIn{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideOut{from{opacity:1}to{opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.4)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(0,200,150,.2)}50%{box-shadow:0 0 50px rgba(0,200,150,.5)}}
+
+/* ── PROTO NAV ─────────────────────────────────────────────────────── */
+#nav{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:rgba(8,13,26,0.9);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--border2);border-radius:var(--rfull);
+  padding:7px 18px;display:flex;align-items:center;gap:14px;
+  z-index:9999;box-shadow:var(--sh2),0 0 0 1px rgba(255,255,255,.03);
+}
+.nav-logo{font-family:var(--syne);font-size:12px;font-weight:800;color:var(--green);letter-spacing:.5px}
+.nav-sep{width:1px;height:14px;background:var(--border2)}
+.nav-btns{display:flex;gap:4px}
+.nb{
+  padding:5px 13px;border-radius:var(--rfull);border:1px solid transparent;
+  background:transparent;color:var(--muted2);font-family:var(--syne);font-size:11px;font-weight:600;
+  cursor:pointer;transition:all .18s;white-space:nowrap;
+}
+.nb:hover{color:var(--text);border-color:var(--border2);background:var(--surf2)}
+.nb.on{background:var(--green3);border-color:var(--border3);color:var(--green)}
+
+/* ── TOAST ─────────────────────────────────────────────────────────── */
+#toast{
+  position:fixed;top:18px;right:18px;z-index:9998;
+  background:var(--surf2);border:1px solid var(--border2);
+  border-radius:var(--r2);padding:12px 16px;
+  display:flex;align-items:center;gap:10px;box-shadow:var(--sh);
+  transform:translateX(calc(100% + 24px));transition:transform .35s var(--transition);
+  max-width:320px;min-width:240px;
+}
+#toast.show{transform:translateX(0)}
+.t-bar{width:3px;height:36px;border-radius:2px;flex-shrink:0}
+.t-icon{font-size:18px;flex-shrink:0}
+.t-title{font-family:var(--syne);font-size:13px;font-weight:700}
+.t-sub{font-size:11px;color:var(--muted2);margin-top:2px}
+
+/* ── GLOBAL COMPONENTS ─────────────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:11px 24px;
+  border:none;border-radius:var(--rfull);font-family:var(--syne);font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;text-decoration:none;
+}
+.btn-p{background:var(--green);color:#041510}
+.btn-p:hover{background:#00dfa8;transform:translateY(-2px);box-shadow:0 8px 28px var(--green-glow)}
+.btn-s{background:transparent;color:var(--text);border:1px solid var(--border2)}
+.btn-s:hover{border-color:var(--green);color:var(--green)}
+.btn-sm{padding:7px 16px;font-size:12px;border-radius:var(--rfull)}
+
+.card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.card-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.card-title{font-family:var(--syne);font-size:13px;font-weight:700}
+.card-act{font-size:12px;color:var(--green);cursor:pointer;font-weight:500}
+.card-act:hover{text-decoration:underline}
+
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:var(--rfull);font-size:10px;font-weight:700}
+.tag::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.tag-ok{background:rgba(0,200,150,.12);color:var(--green)}.tag-ok::before{background:var(--green)}
+.tag-warn{background:var(--gold2);color:var(--gold)}.tag-warn::before{background:var(--gold)}
+.tag-blue{background:var(--blue2);color:var(--blue)}.tag-blue::before{background:var(--blue)}
+.tag-err{background:var(--red2);color:var(--red)}.tag-err::before{background:var(--red)}
+.tag-proc{background:var(--purple2);color:var(--purple)}.tag-proc::before{background:var(--purple);animation:pulse 1s infinite}
+
+/* sidebar shared */
+.sidebar{
+  width:220px;flex-shrink:0;background:var(--surf);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;height:100vh;
+}
+.sb-logo{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.sb-logo-row{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+.sb-logo-ico{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:14px}
+.sb-logo-name{font-family:var(--syne);font-size:15px;font-weight:800}
+.sb-logo-sub{font-size:10px;color:var(--muted);letter-spacing:.4px;margin-left:39px}
+.sb-nav{padding:12px 8px;flex:1;overflow-y:auto}
+.sb-sec{font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);padding:0 8px;margin-bottom:4px;margin-top:16px}
+.sb-sec:first-child{margin-top:0}
+.sb-item{
+  display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;
+  cursor:pointer;transition:all .15s;color:var(--muted);font-size:13px;font-weight:500;
+  margin-bottom:1px;position:relative;
+}
+.sb-item:hover{background:var(--surf2);color:var(--text)}
+.sb-item.on{background:var(--green3);color:var(--green)}
+.sb-item.on::before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:2.5px;background:var(--green);border-radius:0 2px 2px 0}
+.sb-ico{font-size:14px;width:18px;text-align:center}
+.sb-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:10px}
+.sb-badge.g{background:var(--green3);color:var(--green);border:1px solid var(--border3)}
+.sb-plan{margin:8px;background:linear-gradient(135deg,var(--green3),var(--blue2));border:1px solid var(--border3);border-radius:9px;padding:11px}
+.sb-plan-name{font-family:var(--syne);font-size:11px;font-weight:700;color:var(--green);margin-bottom:2px}
+.sb-plan-sub{font-size:10px;color:var(--muted);margin-bottom:6px}
+.sb-bar-bg{background:rgba(255,255,255,.07);border-radius:3px;height:3px;margin-bottom:6px}
+.sb-bar{background:var(--green);height:3px;border-radius:3px;width:42%}
+.sb-plan-up{font-size:11px;color:var(--green);font-weight:600;cursor:pointer}
+.sb-user{padding:11px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;cursor:pointer}
+.sb-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-family:var(--syne);font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-uname{font-size:12px;font-weight:600}
+.sb-urole{font-size:10px;color:var(--muted)}
+
+/* topbar shared */
+.topbar{background:var(--surf);border-bottom:1px solid var(--border);padding:0 22px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-title{font-family:var(--syne);font-size:16px;font-weight:700}
+.topbar-r{display:flex;align-items:center;gap:10px}
+.search-box{display:flex;align-items:center;gap:7px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;width:240px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:var(--body);font-size:13px;flex:1}
+.search-box input::placeholder{color:var(--muted)}
+.icon-btn{width:32px;height:32px;border-radius:8px;background:var(--surf2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;position:relative;transition:all .15s}
+.icon-btn:hover{border-color:var(--border2);background:var(--surf3)}
+.notif-dot{position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid var(--surf)}
+.db-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.content{flex:1;overflow-y:auto;padding:20px 22px}
+.content::-webkit-scrollbar{width:3px}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: LOGIN
+══════════════════════════════════════════════════════════════════ */
+#s-login{
+  background:var(--bg);flex-direction:row;align-items:stretch;
+}
+.login-left{
+  flex:1;background:radial-gradient(ellipse at 40% 60%,rgba(0,200,150,0.12) 0%,transparent 60%),
+  radial-gradient(ellipse at 80% 20%,rgba(245,166,35,0.06) 0%,transparent 50%),var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px;position:relative;overflow:hidden;
+}
+.login-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,200,150,0.04) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(0,200,150,0.04) 1px,transparent 1px);
+  background-size:52px 52px;
+  mask-image:radial-gradient(ellipse at 50% 50%,black 0%,transparent 75%);
+}
+.login-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--green3);border:1px solid var(--border3);
+  border-radius:var(--rfull);padding:5px 14px;
+  font-family:var(--syne);font-size:10px;font-weight:700;color:var(--green);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:24px;
+  animation:fadeUp .6s ease both;
+}
+.login-badge span{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.login-hero{
+  font-family:var(--syne);font-size:64px;font-weight:800;line-height:.95;
+  text-align:center;margin-bottom:14px;
+  background:linear-gradient(145deg,#ffffff 20%,var(--green) 80%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:fadeUp .6s .08s ease both;
+}
+.login-hero-sub{font-size:16px;color:var(--muted2);text-align:center;max-width:380px;line-height:1.65;margin-bottom:48px;animation:fadeUp .6s .15s ease both}
+
+/* Pipeline animation */
+.pipeline{display:flex;align-items:center;gap:0;animation:fadeUp .6s .22s ease both}
+.pip-node{
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 18px;
+}
+.pip-ico{
+  width:52px;height:52px;border-radius:var(--r);
+  background:var(--surf2);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  transition:all .3s;animation:float 3s ease-in-out infinite;
+}
+.pip-ico:nth-child(1){animation-delay:0s}
+.pip-node:nth-child(3) .pip-ico{animation-delay:.4s}
+.pip-node:nth-child(5) .pip-ico{animation-delay:.8s}
+.pip-node:nth-child(7) .pip-ico{animation-delay:1.2s}
+.pip-lbl{font-size:11px;color:var(--muted);font-weight:500;text-align:center;max-width:72px;line-height:1.3}
+.pip-arrow{color:var(--green);font-size:16px;padding-bottom:22px;opacity:.7}
+
+/* Login right panel */
+.login-right{
+  width:420px;flex-shrink:0;background:var(--surf);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 48px;
+}
+.login-form-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px}
+.login-form-logo-ico{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 24px var(--green-glow)}
+.login-form-logo-name{font-family:var(--syne);font-size:22px;font-weight:800}
+.login-form-title{font-family:var(--syne);font-size:26px;font-weight:800;text-align:center;margin-bottom:6px}
+.login-form-sub{font-size:13px;color:var(--muted2);text-align:center;margin-bottom:32px}
+.form-group{width:100%;margin-bottom:14px}
+.form-label{font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;display:block}
+.form-input{
+  width:100%;background:var(--surf2);border:1px solid var(--border);border-radius:9px;
+  padding:11px 14px;font-family:var(--body);font-size:14px;color:var(--text);
+  transition:border-color .15s,box-shadow .15s;
+}
+.form-input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(0,200,150,.08)}
+.form-input::placeholder{color:var(--muted)}
+.form-input-row{position:relative}
+.form-input-row .form-input{padding-right:44px}
+.form-input-icon{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--muted);cursor:pointer}
+.login-btn{
+  width:100%;padding:13px;background:var(--green);color:#041510;
+  border:none;border-radius:9px;font-family:var(--syne);font-weight:800;font-size:15px;
+  cursor:pointer;transition:all .2s;margin-top:8px;
+}
+.login-btn:hover{background:#00dfa8;box-shadow:0 8px 28px var(--green-glow);transform:translateY(-1px)}
+.login-divider{display:flex;align-items:center;gap:12px;margin:20px 0;width:100%}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.login-divider span{font-size:12px;color:var(--muted);white-space:nowrap}
+.login-wa-btn{
+  width:100%;padding:11px;background:transparent;color:var(--text);
+  border:1px solid var(--border2);border-radius:9px;font-family:var(--syne);font-weight:700;font-size:13px;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.login-wa-btn:hover{border-color:var(--wa);color:var(--wa);background:rgba(0,168,132,.06)}
+.login-signup{font-size:13px;color:var(--muted);text-align:center;margin-top:20px}
+.login-signup span{color:var(--green);cursor:pointer;font-weight:600}
+.login-signup span:hover{text-decoration:underline}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: ONBOARDING
+══════════════════════════════════════════════════════════════════ */
+#s-onboard{
+  background:radial-gradient(ellipse at 50% 0%,rgba(0,200,150,0.09) 0%,transparent 60%),var(--bg);
+  flex-direction:column;align-items:center;justify-content:center;padding:40px;
+}
+.ob-wrap{max-width:680px;width:100%;text-align:center}
+.ob-step-row{display:flex;justify-content:center;align-items:center;gap:0;margin-bottom:40px}
+.ob-step-dot{width:10px;height:10px;border-radius:50%;background:var(--surf3);border:2px solid var(--border2);transition:all .3s}
+.ob-step-dot.done{background:var(--green);border-color:var(--green)}
+.ob-step-dot.active{background:var(--green);border-color:var(--green);box-shadow:0 0 12px var(--green-glow);width:28px;border-radius:5px}
+.ob-step-line{width:40px;height:2px;background:var(--border);transition:all .3s}
+.ob-step-line.done{background:var(--green)}
+.ob-panel{background:var(--surf);border:1px solid var(--border);border-radius:var(--r3);padding:40px;text-align:left;animation:scaleIn .35s ease both}
+.ob-panel-ico{font-size:44px;margin-bottom:16px;display:block;animation:float 3s ease-in-out infinite}
+.ob-panel-title{font-family:var(--syne);font-size:28px;font-weight:800;margin-bottom:8px}
+.ob-panel-sub{font-size:15px;color:var(--muted2);line-height:1.65;margin-bottom:28px}
+.ob-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.ob-fields.cols1{grid-template-columns:1fr}
+.ob-field{display:flex;flex-direction:column;gap:5px}
+.ob-field.full{grid-column:1/-1}
+.ob-actions{display:flex;gap:10px;justify-content:flex-end}
+.ob-back{padding:11px 24px;background:transparent;color:var(--muted2);border:1px solid var(--border);border-radius:var(--rfull);font-family:var(--syne);font-weight:600;font-size:13px;cursor:pointer;transition:all .15s}
+.ob-back:hover{border-color:var(--border2);color:var(--text)}
+.ob-next{padding:11px 28px;background:var(--green);color:#041510;border:none;border-radius:var(--rfull);font-family:var(--syne);font-weight:800;font-size:14px;cursor:pointer;transition:all .2s}
+.ob-next:hover{background:#00dfa8;box-shadow:0 8px 24px var(--green-glow);transform:translateY(-1px)}
+.ob-plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px}
+.ob-plan{
+  border:2px solid var(--border);border-radius:var(--r2);padding:16px;cursor:pointer;transition:all .2s;
+}
+.ob-plan:hover,.ob-plan.sel{border-color:var(--green);background:var(--green3)}
+.ob-plan-name{font-family:var(--syne);font-size:14px;font-weight:700;margin-bottom:2px}
+.ob-plan-price{font-size:22px;font-weight:800;color:var(--green);font-family:var(--syne)}
+.ob-plan-per{font-size:11px;color:var(--muted);margin-bottom:8px}
+.ob-plan-feat{font-size:12px;color:var(--muted2)}
+.wa-connect-box{
+  background:var(--surf2);border:1px solid var(--border);border-radius:var(--r2);padding:20px;
+  display:flex;align-items:center;gap:16px;margin-bottom:20px;
+}
+.wa-qr-mock{width:72px;height:72px;border-radius:8px;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0}
+.wa-qr-row{display:flex;gap:1px}
+.wa-qr-cell{border-radius:1px;background:#111}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: DASHBOARD (ENHANCED)
+══════════════════════════════════════════════════════════════════ */
+#s-dash{flex-direction:row;overflow:hidden}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat-card{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);
+  padding:16px;position:relative;overflow:hidden;cursor:pointer;
+  transition:all .22s;animation:fadeUp .4s ease both;
+}
+.stat-card:nth-child(2){animation-delay:.06s}
+.stat-card:nth-child(3){animation-delay:.12s}
+.stat-card:nth-child(4){animation-delay:.18s}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:var(--sh)}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.g::after{background:linear-gradient(90deg,var(--green),transparent)}
+.stat-card.a::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.stat-card.b::after{background:linear-gradient(90deg,var(--blue),transparent)}
+.stat-card.r::after{background:linear-gradient(90deg,var(--red),transparent)}
+.stat-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.stat-lbl{font-size:11px;color:var(--muted);font-weight:500}
+.stat-ico{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.stat-ico.g{background:var(--green3)}.stat-ico.a{background:var(--gold2)}.stat-ico.b{background:var(--blue2)}.stat-ico.r{background:var(--red2)}
+.stat-val{font-family:var(--syne);font-size:26px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-chg{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.up{color:var(--green)}.warn{color:var(--gold)}
+/* live pulse on stat */
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;margin-right:4px;vertical-align:middle}
+
+.two-col{display:grid;grid-template-columns:1fr 320px;gap:14px;margin-bottom:14px}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+
+/* Table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 13px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody tr:last-child{border-bottom:none}
+td{padding:11px 13px;font-size:13px;vertical-align:middle}
+.td-ref{font-family:var(--syne);font-weight:600;font-size:12px}
+.td-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.chip-row{display:flex;gap:5px;padding:10px 13px;border-bottom:1px solid var(--border)}
+.chip{padding:4px 11px;border-radius:var(--rfull);font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--muted);transition:all .15s}
+.chip:hover{border-color:var(--border2);color:var(--text)}
+.chip.on{background:var(--green3);border-color:var(--border3);color:var(--green)}
+.act-row{display:flex;gap:5px}
+.act-btn{padding:4px 9px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:flex;align-items:center;gap:3px}
+.act-btn.p{background:var(--green3);color:var(--green);border:1px solid rgba(0,200,150,.2)}
+.act-btn.p:hover{background:rgba(0,200,150,.2)}
+.act-btn.g{background:var(--surf2);color:var(--muted);border:1px solid var(--border)}
+.act-btn.g:hover{color:var(--text)}
+/* Quick actions */
+.qa-list{padding:10px;display:flex;flex-direction:column;gap:6px}
+.qa-item{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s}
+.qa-item:hover{border-color:var(--border3);background:var(--green3)}
+.qa-ico{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.qa-ico.g{background:var(--green3)}.qa-ico.b{background:var(--blue2)}.qa-ico.a{background:var(--gold2)}.qa-ico.p{background:var(--purple2)}
+.qa-title{font-size:12px;font-weight:600}.qa-sub{font-size:10px;color:var(--muted);margin-top:1px}
+/* Activity */
+.act-feed{padding:4px 13px 12px;display:flex;flex-direction:column}
+.act-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.act-txt{font-size:12px;line-height:1.4}.act-time{font-size:10px;color:var(--muted);margin-top:2px}
+/* Mini chart bars */
+.mini-chart{height:52px;display:flex;align-items:flex-end;gap:3px;padding:0 14px 10px}
+.bar{flex:1;border-radius:3px 3px 0 0;cursor:pointer;min-height:3px;transition:opacity .15s}
+.bar:hover{opacity:.7}
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:14px;padding:12px 14px}
+.donut{width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--green) 0deg 158deg,var(--blue) 158deg 245deg,var(--gold) 245deg 295deg,var(--red) 295deg 360deg);position:relative;flex-shrink:0}
+.donut::after{content:'';position:absolute;inset:13px;border-radius:50%;background:var(--surf)}
+.legend{display:flex;flex-direction:column;gap:4px}
+.leg-it{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-dot{width:6px;height:6px;border-radius:2px;flex-shrink:0}
+/* Accuracy */
+.acc-bars{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.acc-row{display:flex;flex-direction:column;gap:3px}
+.acc-top{display:flex;justify-content:space-between;font-size:11px}
+.acc-bg{background:rgba(255,255,255,.05);border-radius:2px;height:4px}
+.acc-fill{height:4px;border-radius:2px}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: WHATSAPP
+══════════════════════════════════════════════════════════════════ */
+#s-whatsapp{
+  background:radial-gradient(ellipse at 20% 60%,rgba(0,168,132,.08) 0%,transparent 50%),var(--bg);
+  flex-direction:row;align-items:center;justify-content:center;gap:56px;padding:32px;
+}
+.wa-left{flex:1;max-width:360px}
+.wa-left h2{font-family:var(--syne);font-size:34px;font-weight:800;line-height:1.1;margin-bottom:12px}
+.wa-left h2 span{color:var(--wa)}
+.wa-left p{font-size:14px;color:var(--muted2);line-height:1.7;margin-bottom:28px}
+.wa-steps{display:flex;flex-direction:column;gap:9px}
+.wa-step{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--surf);transition:all .3s}
+.wa-step.lit{border-color:rgba(0,168,132,.4);background:rgba(0,168,132,.06)}
+.wa-step-n{width:26px;height:26px;border-radius:50%;background:var(--surf2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--syne);font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0}
+.wa-step.lit .wa-step-n{background:var(--wa);border-color:var(--wa);color:#fff}
+.wa-step-body strong{font-size:13px;font-weight:600}.wa-step-body p{font-size:11px;color:var(--muted);margin-top:1px}
+/* Phone */
+.wa-phone{width:300px;flex-shrink:0;background:#1b2733;border-radius:32px;overflow:hidden;box-shadow:var(--sh2),0 0 0 1px rgba(255,255,255,.05)}
+.wa-bar{background:#202c33;padding:10px 12px 8px;display:flex;align-items:center;gap:8px}
+.wa-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--green2),var(--wa));display:flex;align-items:center;justify-content:center;font-family:var(--syne);font-weight:800;font-size:12px;color:#fff;flex-shrink:0}
+.wa-name-txt{color:#e9edef;font-size:13px;font-weight:600}
+.wa-online-txt{color:var(--wa);font-size:10px}
+.wa-chat{
+  background:var(--wa-bg);
+  background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23b2a898' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  height:460px;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:3px;scroll-behavior:smooth;
+}
+.wa-chat::-webkit-scrollbar{width:2px}
+.wa-chat::-webkit-scrollbar-thumb{background:rgba(0,0,0,.2);border-radius:2px}
+.wm{display:flex;flex-direction:column;max-width:85%;opacity:0;animation:fadeUp .3s ease forwards}
+.wm.in{align-self:flex-start}.wm.out{align-self:flex-end}
+.wb{padding:7px 10px;border-radius:7px;font-size:12px;line-height:1.5;color:#111b21;word-break:break-word}
+.wm.in .wb{background:#fff;border-top-left-radius:0;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.wm.out .wb{background:var(--wa-out);border-top-right-radius:0;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.wt{font-size:10px;color:#667781;margin-top:2px}
+.wm.out .wt{text-align:right}
+.wtick{color:var(--wa)}
+.wa-date-div{text-align:center;margin:5px 0}
+.wa-date-div span{background:rgba(255,255,255,.75);font-size:10px;color:#54656f;padding:2px 9px;border-radius:5px}
+.wa-qr{display:flex;flex-direction:column;gap:4px;margin-top:5px;max-width:220px}
+.wa-qrbtn{background:#fff;border:1.5px solid var(--wa);color:var(--wa);border-radius:18px;padding:6px 12px;font-size:11px;font-weight:600;text-align:center;cursor:pointer;transition:all .15s}
+.wa-qrbtn:hover,.wa-qrbtn.sel{background:var(--wa);color:#fff}
+.wa-inp{background:#202c33;padding:7px 9px;display:flex;align-items:center;gap:7px}
+.wa-inp-box{flex:1;background:#2a3942;border-radius:20px;padding:8px 12px;font-size:12px;color:#8696a0}
+.wa-send{width:38px;height:38px;border-radius:50%;background:var(--wa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;cursor:pointer;flex-shrink:0}
+/* WA bubble types */
+.proc-bub{background:#fff;border-radius:8px;border-top-left-radius:0;padding:10px 12px;min-width:200px}
+.proc-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.proc-icon{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.proc-rows{display:flex;flex-direction:column;gap:4px}
+.proc-row{display:flex;justify-content:space-between;font-size:11px}
+.proc-lbl{color:#667781}.proc-val{color:#111;font-weight:500;font-size:10px;text-align:right;max-width:110px}
+.proc-div{height:1px;background:#f0f0f0;margin:4px 0}
+.badge-sm{display:inline-block;padding:2px 6px;border-radius:9px;font-size:10px;font-weight:700}
+.badge-warn{background:#fff3cd;color:#856404}
+.inv-img-bub{background:var(--wa-out);border-radius:7px;border-top-right-radius:0;overflow:hidden}
+.inv-img{width:200px;height:120px;background:linear-gradient(135deg,#f5f5f5,#e0e0e0);display:flex;align-items:center;justify-content:center;border-bottom:1px solid rgba(0,0,0,.06)}
+.inv-preview{background:#fff;width:140px;height:96px;border-radius:3px;padding:8px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.inv-ln{height:3px;background:#e0e0e0;border-radius:2px;margin-bottom:3px}
+.inv-ln.dk{background:#bbb;width:55%}.inv-ln.md{width:70%}.inv-ln.sh{width:38%}
+.inv-amt{font-size:7px;font-weight:700;color:var(--green2);text-align:right;margin-top:4px}
+.inv-cap{padding:5px 9px 7px;font-size:11px;color:#111b21}
+.success-bub{background:linear-gradient(135deg,#005c4b,var(--wa));color:#fff;padding:11px 13px;border-radius:9px;border-top-left-radius:0}
+.success-bub .big{font-size:20px;margin-bottom:3px}
+.success-bub .title{font-weight:700;font-size:12px}.success-bub .sub{font-size:10px;opacity:.8;margin-top:1px}
+.suc-div{height:1px;background:rgba(255,255,255,.2);margin:7px 0}
+.suc-rows{font-size:10px;display:flex;flex-direction:column;gap:3px}
+.suc-row{display:flex;justify-content:space-between}
+.suc-link{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:5px;padding:5px 10px;font-size:11px;font-weight:600;margin-top:7px;text-align:center;cursor:pointer;display:block}
+.suc-link:hover{background:rgba(255,255,255,.25)}
+.typing-ind{display:flex;gap:3px;padding:7px 10px;background:#fff;border-radius:14px;width:fit-content}
+.typing-ind span{width:5px;height:5px;border-radius:50%;background:#aaa;animation:bounce 1.2s infinite}
+.typing-ind span:nth-child(2){animation-delay:.15s}
+.typing-ind span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px);background:var(--wa)}}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: NOTIFICATIONS
+══════════════════════════════════════════════════════════════════ */
+#s-notif{flex-direction:row;overflow:hidden}
+.notif-list{display:flex;flex-direction:column;gap:0}
+.notif-item{
+  display:flex;gap:13px;padding:16px 18px;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .12s;position:relative;
+}
+.notif-item:hover{background:rgba(255,255,255,.02)}
+.notif-item.unread{background:rgba(0,200,150,.03)}
+.notif-item.unread::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+.notif-ico-wrap{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.notif-ico-wrap.g{background:var(--green3)}.notif-ico-wrap.a{background:var(--gold2)}.notif-ico-wrap.b{background:var(--blue2)}.notif-ico-wrap.r{background:var(--red2)}
+.notif-body{flex:1}
+.notif-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.notif-sub{font-size:12px;color:var(--muted2);line-height:1.4}
+.notif-time{font-size:10px;color:var(--muted);margin-top:4px}
+.notif-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: HS CODE LOOKUP
+══════════════════════════════════════════════════════════════════ */
+#s-hs{flex-direction:row;overflow:hidden}
+.hs-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.hs-content{flex:1;padding:24px;overflow-y:auto;display:flex;gap:24px}
+.hs-left{flex:1}
+.hs-right{width:300px;flex-shrink:0}
+.hs-search-wrap{background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:16px}
+.hs-search-title{font-family:var(--syne);font-size:15px;font-weight:700;margin-bottom:4px}
+.hs-search-sub{font-size:13px;color:var(--muted2);margin-bottom:16px}
+.hs-search-row{display:flex;gap:9px}
+.hs-search-input{flex:1;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-family:var(--body);font-size:14px;color:var(--text);transition:border-color .15s}
+.hs-search-input:focus{outline:none;border-color:var(--green)}
+.hs-search-input::placeholder{color:var(--muted)}
+.hs-search-btn{padding:11px 20px;background:var(--green);color:#041510;border:none;border-radius:8px;font-family:var(--syne);font-weight:700;font-size:13px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.hs-search-btn:hover{background:#00dfa8}
+.hs-results{display:flex;flex-direction:column;gap:8px}
+.hs-result{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);
+  padding:14px 16px;cursor:pointer;transition:all .18s;
+}
+.hs-result:hover,.hs-result.sel{border-color:var(--green);background:var(--green3)}
+.hs-result-code{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--green);margin-bottom:3px}
+.hs-result-desc{font-size:13px;margin-bottom:4px}
+.hs-result-meta{display:flex;gap:10px;font-size:11px;color:var(--muted)}
+.hs-detail{background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);padding:18px;position:sticky;top:0}
+.hs-detail-title{font-family:var(--syne);font-size:13px;font-weight:700;margin-bottom:14px}
+.hs-detail-row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border)}
+.hs-detail-row:last-of-type{border-bottom:none}
+.hs-detail-lbl{color:var(--muted)}
+.hs-detail-val{font-weight:600;text-align:right;max-width:160px}
+.hs-ai-badge{margin-top:14px;background:var(--green3);border:1px solid var(--border3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted2)}
+.hs-ai-badge strong{color:var(--green);display:block;font-size:13px;margin-bottom:3px}
+.duty-rates{margin-top:14px}
+.duty-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)}
+.duty-row:last-child{border-bottom:none;font-weight:700;font-size:13px;color:var(--text)}
+.duty-rate{color:var(--gold)}
+
+/* ══════════════════════════════════════════════════════════════════
+   SCREEN: SETTINGS
+══════════════════════════════════════════════════════════════════ */
+#s-settings{flex-direction:row;overflow:hidden}
+.settings-content{flex:1;overflow-y:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start}
+.settings-section{background:var(--surf);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.settings-section.full{grid-column:1/-1}
+.settings-sec-hdr{padding:14px 18px;border-bottom:1px solid var(--border);font-family:var(--syne);font-size:13px;font-weight:700}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-lbl{font-size:13px;font-weight:500}
+.settings-sub{font-size:11px;color:var(--muted);margin-top:2px}
+/* Toggle */
+.toggle{width:40px;height:22px;border-radius:11px;background:var(--surf3);border:1px solid var(--border2);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:all .2s}
+.toggle.on{background:var(--green);border-color:var(--green)}
+.toggle.on::after{left:21px;background:#fff}
+/* Profile */
+.profile-av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-family:var(--syne);font-size:22px;font-weight:700;color:#fff;margin-bottom:12px}
+.profile-section{padding:18px}
+
+/* ══════════════════════════════════════════════════════════════════
+   ENTRY DRAWER
+══════════════════════════════════════════════════════════════════ */
+.drawer-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(5px);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer-ov.open{opacity:1;pointer-events:all}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--surf);border-left:1px solid var(--border);z-index:201;transform:translateX(100%);transition:transform .3s var(--transition);display:flex;flex-direction:column;overflow:hidden}
+.drawer.open{transform:translateX(0)}
+.drawer-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start}
+.drawer-close{width:28px;height:28px;border-radius:6px;background:var(--surf2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:13px;transition:all .15s}
+.drawer-close:hover{color:var(--text)}
+.drawer-body{flex:1;overflow-y:auto;padding:16px 20px}
+.drawer-body::-webkit-scrollbar{width:3px}
+.drawer-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.drawer-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px}
+.df-group{margin-bottom:16px}
+.df-group-lbl{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.df-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.df-item{background:var(--surf2);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
+.df-item.full{grid-column:1/-1}
+.df-lbl{font-size:10px;color:var(--muted);margin-bottom:2px}
+.df-val{font-size:12px;font-weight:500}
+.xml-prev{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;font-family:var(--mono);font-size:10px;color:#a0aec0;line-height:1.6;max-height:110px;overflow:hidden;position:relative}
+.xml-prev::after{content:'XML Preview';position:absolute;bottom:6px;right:8px;font-family:var(--syne);font-size:9px;color:var(--green);font-weight:700;letter-spacing:.4px}
+.xt{color:#f472b6}.xa{color:#a5b4fc}.xv{color:#86efac}
+.d-btn{flex:1;padding:9px;border-radius:7px;font-family:var(--syne);font-weight:700;font-size:12px;cursor:pointer;border:none;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+.d-btn.p{background:var(--green);color:#041510}.d-btn.p:hover{background:#00dfa8}
+.d-btn.s{background:var(--surf2);color:var(--text);border:1px solid var(--border)}.d-btn.s:hover{border-color:var(--border2)}
+</style>
+</head>
+<body>
+
+<!-- NAV BAR -->
+<div id="nav">
+  <span class="nav-logo">CustomsAI 🇯🇲</span>
+  <div class="nav-sep"></div>
+  <div class="nav-btns">
+    <button class="nb on" onclick="go('s-login',this)">🔐 Login</button>
+    <button class="nb" onclick="go('s-onboard',this)">👋 Onboarding</button>
+    <button class="nb" onclick="go('s-dash',this)">📊 Dashboard</button>
+    <button class="nb" onclick="go('s-whatsapp',this)">💬 WhatsApp</button>
+    <button class="nb" onclick="go('s-notif',this)">🔔 Notifications</button>
+    <button class="nb" onclick="go('s-hs',this)">🔍 HS Lookup</button>
+    <button class="nb" onclick="go('s-settings',this)">⚙️ Settings</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <div class="t-bar" id="t-bar" style="background:var(--green)"></div>
+  <div class="t-icon" id="t-icon">✅</div>
+  <div><div class="t-title" id="t-title">Done</div><div class="t-sub" id="t-sub">Action completed</div></div>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-ov" id="drawerOv" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hdr">
+    <div>
+      <div style="font-family:var(--syne);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:3px">SAD Entry Detail</div>
+      <div style="font-family:var(--syne);font-size:16px;font-weight:800">JM-SAD-2025-08847</div>
+      <div style="margin-top:5px"><span class="tag tag-warn">Needs Review</span></div>
+    </div>
+    <div class="drawer-close" onclick="closeDrawer()">✕</div>
+  </div>
+  <div class="drawer-body">
+    <div class="df-group">
+      <div class="df-group-lbl">ASYCUDA XML Preview</div>
+      <div class="xml-prev">
+<span class="xt">&lt;SAD&gt;</span>
+  <span class="xt">&lt;RegistrationOffice&gt;</span><span class="xv">JMKIN</span><span class="xt">&lt;/RegistrationOffice&gt;</span>
+  <span class="xt">&lt;Importer&gt;</span>
+    <span class="xt">&lt;Name&gt;</span><span class="xv">Kingston Goods Ltd.</span><span class="xt">&lt;/Name&gt;</span>
+    <span class="xt">&lt;TIN&gt;</span><span class="xv">5031840274</span><span class="xt">&lt;/TIN&gt;</span>
+  <span class="xt">&lt;/Importer&gt;</span>
+  <span class="xt">&lt;HSCode&gt;</span><span class="xv">8471.30.00</span><span class="xt">&lt;/HSCode&gt;</span>...
+      </div>
+    </div>
+    <div class="df-group">
+      <div class="df-group-lbl">Invoice Information</div>
+      <div class="df-grid">
+        <div class="df-item"><div class="df-lbl">Invoice #</div><div class="df-val">INV-2847</div></div>
+        <div class="df-item"><div class="df-lbl">Date</div><div class="df-val">Jul 29, 2025</div></div>
+        <div class="df-item full"><div class="df-lbl">Supplier</div><div class="df-val">Miami Imports Co., FL, USA</div></div>
+        <div class="df-item full"><div class="df-lbl">Importer</div><div class="df-val">Kingston Goods Ltd.</div></div>
+      </div>
+    </div>
+    <div class="df-group">
+      <div class="df-group-lbl">Goods</div>
+      <div class="df-grid">
+        <div class="df-item full"><div class="df-lbl">Description</div><div class="df-val">Laptop Computers — 8 units</div></div>
+        <div class="df-item"><div class="df-lbl">HS Code</div><div class="df-val" style="color:var(--green);font-family:var(--mono)">8471.30.00</div></div>
+        <div class="df-item"><div class="df-lbl">Confidence</div><div class="df-val" style="color:var(--gold)">82% ⚠️ Verify</div></div>
+        <div class="df-item"><div class="df-lbl">Quantity</div><div class="df-val">8 units</div></div>
+        <div class="df-item"><div class="df-lbl">Gross Weight</div><div class="df-val">24.0 kg</div></div>
+      </div>
+    </div>
+    <div class="df-group">
+      <div class="df-group-lbl">Customs Values</div>
+      <div class="df-grid">
+        <div class="df-item"><div class="df-lbl">FOB Value</div><div class="df-val">USD 4,850.00</div></div>
+        <div class="df-item"><div class="df-lbl">Freight</div><div class="df-val">USD 280.00</div></div>
+        <div class="df-item"><div class="df-lbl">Insurance</div><div class="df-val">USD 110.00</div></div>
+        <div class="df-item"><div class="df-lbl">CIF Value</div><div class="df-val" style="font-weight:700;color:#fff">USD 5,240.00</div></div>
+        <div class="df-item"><div class="df-lbl">Port</div><div class="df-val">JMKIN — Kingston</div></div>
+        <div class="df-item"><div class="df-lbl">Est. Duty</div><div class="df-val" style="color:var(--red);font-weight:700">J$42,800</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="d-btn s">✏️ Edit Fields</button>
+    <button class="d-btn p" onclick="closeDrawer();toast('⬇️','XML Downloaded','SAD_INV2847.xml ready for ASYCUDAWorld','var(--green)')">⬇ Download XML</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     LOGIN
+════════════════════════════════════════════ -->
+<div class="screen active" id="s-login">
+  <div class="login-left">
+    <div class="login-grid"></div>
+    <div class="login-badge"><span></span> Jamaica Customs Technology</div>
+    <div class="login-hero">Customs<br>at the<br>Speed of<br>WhatsApp</div>
+    <div class="login-hero-sub">Licensed brokers convert commercial invoices into ASYCUDA SAD entries in under 30 seconds — right from their phone.</div>
+    <div class="pipeline">
+      <div class="pip-node"><div class="pip-ico">📸</div><div class="pip-lbl">Photo Invoice</div></div>
+      <div class="pip-arrow">→</div>
+      <div class="pip-node"><div class="pip-ico">🤖</div><div class="pip-lbl">AI Reads Fields</div></div>
+      <div class="pip-arrow">→</div>
+      <div class="pip-node"><div class="pip-ico">📄</div><div class="pip-lbl">SAD Generated</div></div>
+      <div class="pip-arrow">→</div>
+      <div class="pip-node"><div class="pip-ico">✅</div><div class="pip-lbl">Entry Cleared</div></div>
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="login-form-logo">
+      <div class="login-form-logo-ico">🛃</div>
+      <div class="login-form-logo-name">CustomsAI</div>
+    </div>
+    <div class="login-form-title">Welcome back</div>
+    <div class="login-form-sub">Sign in to your broker account</div>
+    <div class="form-group" style="width:100%">
+      <label class="form-label">Email address</label>
+      <input class="form-input" type="email" placeholder="broker@example.com" value="marcus@kingstongoods.jm">
+    </div>
+    <div class="form-group" style="width:100%">
+      <label class="form-label">Password</label>
+      <div class="form-input-row">
+        <input class="form-input" type="password" placeholder="••••••••" value="password123">
+        <span class="form-input-icon">👁</span>
+      </div>
+    </div>
+    <div style="width:100%;display:flex;justify-content:flex-end;margin-bottom:4px">
+      <span style="font-size:12px;color:var(--green);cursor:pointer;font-weight:600">Forgot password?</span>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-divider"><span>or continue with</span></div>
+    <button class="login-wa-btn" onclick="go('s-onboard',document.querySelectorAll('.nb')[1])">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#00a884"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg>
+      Connect with WhatsApp
+    </button>
+    <div class="login-signup">Don't have an account? <span onclick="go('s-onboard',document.querySelectorAll('.nb')[1])">Create one free</span></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ONBOARDING
+════════════════════════════════════════════ -->
+<div class="screen" id="s-onboard">
+  <div class="ob-wrap">
+    <div class="ob-step-row">
+      <div class="ob-step-dot active" id="ob-d1"></div>
+      <div class="ob-step-line" id="ob-l1"></div>
+      <div class="ob-step-dot" id="ob-d2"></div>
+      <div class="ob-step-line" id="ob-l2"></div>
+      <div class="ob-step-dot" id="ob-d3"></div>
+      <div class="ob-step-line" id="ob-l3"></div>
+      <div class="ob-step-dot" id="ob-d4"></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="ob-panel" id="ob-p1">
+      <span class="ob-panel-ico">👤</span>
+      <div class="ob-panel-title">Create your broker account</div>
+      <div class="ob-panel-sub">Tell us about yourself. Your license number is verified with Jamaica Customs Agency before your first submission.</div>
+      <div class="ob-fields">
+        <div class="ob-field"><label class="form-label">First name</label><input class="form-input" placeholder="Marcus"></div>
+        <div class="ob-field"><label class="form-label">Last name</label><input class="form-input" placeholder="Reid"></div>
+        <div class="ob-field full"><label class="form-label">Email address</label><input class="form-input" placeholder="marcus@example.com"></div>
+        <div class="ob-field full"><label class="form-label">JCA Broker License Number</label><input class="form-input" placeholder="e.g. JA-CB-2024-0441"></div>
+        <div class="ob-field"><label class="form-label">Password</label><input class="form-input" type="password" placeholder="••••••••"></div>
+        <div class="ob-field"><label class="form-label">Confirm Password</label><input class="form-input" type="password" placeholder="••••••••"></div>
+      </div>
+      <div class="ob-actions">
+        <button class="ob-next" onclick="obNext(1)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="ob-panel" id="ob-p2" style="display:none">
+      <span class="ob-panel-ico">💳</span>
+      <div class="ob-panel-title">Choose your plan</div>
+      <div class="ob-panel-sub">Start free, upgrade anytime. All plans include full AI extraction and ASYCUDA XML generation.</div>
+      <div class="ob-plan-grid">
+        <div class="ob-plan sel" onclick="selectObPlan(this)">
+          <div class="ob-plan-name">Pay Per Entry</div>
+          <div class="ob-plan-price">$3</div>
+          <div class="ob-plan-per">per entry — no commitment</div>
+          <div class="ob-plan-feat">✓ Full AI extraction &nbsp; ✓ Dashboard access</div>
+        </div>
+        <div class="ob-plan" onclick="selectObPlan(this)">
+          <div class="ob-plan-name">Starter</div>
+          <div class="ob-plan-price">$99</div>
+          <div class="ob-plan-per">per month · 50 entries</div>
+          <div class="ob-plan-feat">✓ Everything + email support</div>
+        </div>
+        <div class="ob-plan" onclick="selectObPlan(this)">
+          <div class="ob-plan-name">Professional</div>
+          <div class="ob-plan-price">$249</div>
+          <div class="ob-plan-per">per month · 200 entries</div>
+          <div class="ob-plan-feat">✓ Priority AI + Analytics</div>
+        </div>
+        <div class="ob-plan" onclick="selectObPlan(this)">
+          <div class="ob-plan-name">Enterprise</div>
+          <div class="ob-plan-price">$599</div>
+          <div class="ob-plan-per">per month · Unlimited</div>
+          <div class="ob-plan-feat">✓ Multi-user + API access</div>
+        </div>
+      </div>
+      <div class="ob-actions">
+        <button class="ob-back" onclick="obBack(2)">← Back</button>
+        <button class="ob-next" onclick="obNext(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="ob-panel" id="ob-p3" style="display:none">
+      <span class="ob-panel-ico">💬</span>
+      <div class="ob-panel-title">Connect WhatsApp</div>
+      <div class="ob-panel-sub">Link your WhatsApp number so you can send invoice photos directly from your phone and get results instantly.</div>
+      <div class="wa-connect-box">
+        <div class="wa-qr-mock">
+          <div class="wa-qr-row"><div class="wa-qr-cell" style="width:6px;height:6px"></div><div class="wa-qr-cell" style="width:2px;height:6px"></div><div class="wa-qr-cell" style="width:4px;height:6px"></div><div class="wa-qr-cell" style="width:6px;height:6px"></div></div>
+          <div class="wa-qr-row" style="margin-top:1px"><div class="wa-qr-cell" style="width:2px;height:4px;margin-left:2px"></div><div class="wa-qr-cell" style="width:4px;height:4px;margin-left:6px"></div></div>
+          <div class="wa-qr-row" style="margin-top:1px"><div class="wa-qr-cell" style="width:4px;height:4px"></div><div class="wa-qr-cell" style="width:2px;height:4px;margin-left:4px"></div><div class="wa-qr-cell" style="width:6px;height:4px;margin-left:2px"></div></div>
+          <div class="wa-qr-row" style="margin-top:1px"><div class="wa-qr-cell" style="width:6px;height:6px"></div><div class="wa-qr-cell" style="width:3px;height:6px;margin-left:4px"></div><div class="wa-qr-cell" style="width:4px;height:6px;margin-left:1px"></div></div>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:4px">Scan with WhatsApp</div>
+          <div style="font-size:12px;color:var(--muted2);line-height:1.5;margin-bottom:10px">Open WhatsApp → three dots → Linked Devices → Link a Device, then scan this code.</div>
+          <div style="font-size:12px;color:var(--muted)">Or message us at: <strong style="color:var(--green)">+1 (876) 555-0190</strong></div>
+        </div>
+      </div>
+      <div class="ob-actions">
+        <button class="ob-back" onclick="obBack(3)">← Back</button>
+        <button class="ob-next" onclick="obNext(3)">Connect & Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="ob-panel" id="ob-p4" style="display:none;text-align:center;align-items:center">
+      <span class="ob-panel-ico" style="display:block;text-align:center;font-size:56px;animation:float 2s ease-in-out infinite">🎉</span>
+      <div class="ob-panel-title" style="text-align:center">You're all set, Marcus!</div>
+      <div class="ob-panel-sub" style="text-align:center;max-width:400px;margin:0 auto 28px">Your account is ready. Send your first invoice photo to WhatsApp and watch the AI do its thing.</div>
+      <div style="background:var(--green3);border:1px solid var(--border3);border-radius:var(--r2);padding:16px;margin-bottom:24px;text-align:left">
+        <div style="font-family:var(--syne);font-size:13px;font-weight:700;color:var(--green);margin-bottom:10px">🚀 Next steps</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted2)">
+          <div>1. Send any commercial invoice photo to <strong style="color:var(--text)">+1 (876) 555-0190</strong></div>
+          <div>2. Confirm the AI extraction summary in the chat</div>
+          <div>3. Download your SAD XML from this dashboard</div>
+          <div>4. Upload to ASYCUDAWorld and you're done ✅</div>
+        </div>
+      </div>
+      <div class="ob-actions" style="justify-content:center">
+        <button class="ob-next" onclick="doLogin()" style="padding:12px 36px;font-size:15px">Go to Dashboard →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════════════ -->
+<div class="screen" id="s-dash">
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-row"><div class="sb-logo-ico">🛃</div><div class="sb-logo-name">CustomsAI</div></div>
+      <div class="sb-logo-sub">Jamaica Broker Platform</div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-sec">Main</div>
+      <div class="sb-item on" onclick="sbSet(this)"><span class="sb-ico">📊</span> Dashboard</div>
+      <div class="sb-item" onclick="sbSet(this);openDrawer()"><span class="sb-ico">📋</span> SAD Entries <span class="sb-badge">3</span></div>
+      <div class="sb-item" onclick="sbSet(this)"><span class="sb-ico">📸</span> Upload Invoice</div>
+      <div class="sb-item" onclick="sbSet(this)"><span class="sb-ico">📁</span> Documents</div>
+      <div class="sb-sec">Tools</div>
+      <div class="sb-item" onclick="sbSet(this);go('s-hs',document.querySelectorAll('.nb')[5])"><span class="sb-ico">🔍</span> HS Code Lookup</div>
+      <div class="sb-item" onclick="sbSet(this)"><span class="sb-ico">💱</span> Duty Calculator</div>
+      <div class="sb-item" onclick="sbSet(this)"><span class="sb-ico">📈</span> Analytics</div>
+      <div class="sb-sec">Account</div>
+      <div class="sb-item" onclick="sbSet(this)"><span class="sb-ico">💳</span> Billing <span class="sb-badge g">Pro</span></div>
+      <div class="sb-item" onclick="sbSet(this);go('s-settings',document.querySelectorAll('.nb')[6])"><span class="sb-ico">⚙️</span> Settings</div>
+      <div class="sb-item" onclick="sbSet(this);go('s-whatsapp',document.querySelectorAll('.nb')[3])"><span class="sb-ico">💬</span> WhatsApp Bot</div>
+    </div>
+    <div class="sb-plan">
+      <div class="sb-plan-name">Professional Plan</div>
+      <div class="sb-plan-sub">84 / 200 entries used</div>
+      <div class="sb-bar-bg"><div class="sb-bar"></div></div>
+      <div class="sb-plan-up">↑ Upgrade to Enterprise</div>
+    </div>
+    <div class="sb-user">
+      <div class="sb-av">MR</div>
+      <div><div class="sb-uname">Marcus Reid</div><div class="sb-urole">Licensed Broker · Kingston</div></div>
+    </div>
+  </nav>
+  <div class="db-main">
+    <div class="topbar">
+      <div class="topbar-title">Dashboard</div>
+      <div class="topbar-r">
+        <div class="search-box"><span style="color:var(--muted)">🔍</span><input placeholder="Search entries, importers…"></div>
+        <div class="icon-btn" onclick="go('s-notif',document.querySelectorAll('.nb')[4])">🔔<div class="notif-dot"></div></div>
+        <button class="btn btn-p btn-sm">+ New Entry</button>
+      </div>
+    </div>
+    <div class="content">
+      <!-- Stats -->
+      <div class="stat-row">
+        <div class="stat-card g"><div class="stat-hdr"><div class="stat-lbl">Entries This Month</div><div class="stat-ico g">📋</div></div><div class="stat-val">84</div><div class="stat-chg"><span class="up">↑ 12%</span> vs last month</div></div>
+        <div class="stat-card a"><div class="stat-hdr"><div class="stat-lbl">Pending Review</div><div class="stat-ico a">⏳</div></div><div class="stat-val">3</div><div class="stat-chg"><span class="warn">⚠ Needs attention</span></div></div>
+        <div class="stat-card b"><div class="stat-hdr"><div class="stat-lbl">Total CIF Value</div><div class="stat-ico b">💰</div></div><div class="stat-val">$1.2M</div><div class="stat-chg"><span class="up"><span class="live-dot"></span>Live</span> USD this month</div></div>
+        <div class="stat-card r"><div class="stat-hdr"><div class="stat-lbl">Duty Collected</div><div class="stat-ico r">🏛️</div></div><div class="stat-val">J$8.4M</div><div class="stat-chg">Across all clients</div></div>
+      </div>
+      <!-- Charts -->
+      <div class="three-col">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Entries / Day</div><div class="card-act">This Week</div></div>
+          <div class="mini-chart">
+            <div class="bar" style="height:28%;background:rgba(0,200,150,.28)"></div>
+            <div class="bar" style="height:52%;background:rgba(0,200,150,.4)"></div>
+            <div class="bar" style="height:38%;background:rgba(0,200,150,.3)"></div>
+            <div class="bar" style="height:68%;background:rgba(0,200,150,.5)"></div>
+            <div class="bar" style="height:90%;background:var(--green)"></div>
+            <div class="bar" style="height:62%;background:rgba(0,200,150,.4)"></div>
+            <div class="bar" style="height:44%;background:rgba(0,200,150,.32)"></div>
+          </div>
+          <div style="padding:0 14px 10px;font-size:10px;color:var(--muted)">Peak: <span style="color:var(--green);font-weight:600">Thu (14 entries)</span></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Entry Types</div><div class="card-act">All time</div></div>
+          <div class="donut-wrap">
+            <div class="donut"></div>
+            <div class="legend">
+              <div class="leg-it"><div class="leg-dot" style="background:var(--green)"></div>Commercial 44%</div>
+              <div class="leg-it"><div class="leg-dot" style="background:var(--blue)"></div>Personal 24%</div>
+              <div class="leg-it"><div class="leg-dot" style="background:var(--gold)"></div>Samples 14%</div>
+              <div class="leg-it"><div class="leg-dot" style="background:var(--red)"></div>Returns 18%</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">AI Accuracy</div><div class="card-act">30 days</div></div>
+          <div class="acc-bars">
+            <div class="acc-row"><div class="acc-top"><span style="color:var(--muted);font-size:11px">OCR Extraction</span><span style="color:var(--green);font-weight:600;font-size:11px">97.2%</span></div><div class="acc-bg"><div class="acc-fill" style="background:var(--green);width:97.2%"></div></div></div>
+            <div class="acc-row"><div class="acc-top"><span style="color:var(--muted);font-size:11px">HS Code Match</span><span style="color:var(--blue);font-weight:600;font-size:11px">91.5%</span></div><div class="acc-bg"><div class="acc-fill" style="background:var(--blue);width:91.5%"></div></div></div>
+            <div class="acc-row"><div class="acc-top"><span style="color:var(--muted);font-size:11px">Field Completion</span><span style="color:var(--gold);font-weight:600;font-size:11px">88.8%</span></div><div class="acc-bg"><div class="acc-fill" style="background:var(--gold);width:88.8%"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Table + Sidebar -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Recent SAD Entries</div><div class="card-act" onclick="openDrawer()">View all →</div></div>
+          <div class="chip-row">
+            <div class="chip on">All</div>
+            <div class="chip" onclick="chipSel(this)">Review</div>
+            <div class="chip" onclick="chipSel(this)">Ready</div>
+            <div class="chip" onclick="chipSel(this)">Submitted</div>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Reference</th><th>Importer</th><th>Value</th><th>Port</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr onclick="openDrawer()"><td><div class="td-ref">JM-SAD-2025-08847</div><div class="td-sub">INV-2847 · 2h ago</div></td><td>Kingston Goods Ltd.</td><td>$5,240</td><td>JMKIN</td><td><span class="tag tag-warn">Review</span></td><td><div class="act-row"><button class="act-btn p" onclick="event.stopPropagation();openDrawer()">📄 Review</button></div></td></tr>
+                <tr><td><div class="td-ref">JM-SAD-2025-08846</div><div class="td-sub">INV-3102 · 4h ago</div></td><td>Harbour View Trading</td><td>$12,800</td><td>JMMOB</td><td><span class="tag tag-ok">Ready</span></td><td><div class="act-row"><button class="act-btn p" onclick="toast('⬇️','Downloaded','SAD_INV3102.xml saved','var(--green)')">⬇ XML</button></div></td></tr>
+                <tr><td><div class="td-ref">JM-SAD-2025-08844</div><div class="td-sub">INV-0891 · Yesterday</div></td><td>Montego Bay Supplies</td><td>$3,150</td><td>JMMOB</td><td><span class="tag tag-blue">Submitted</span></td><td><div class="act-row"><button class="act-btn g">🔍 View</button></div></td></tr>
+                <tr><td><div class="td-ref">JM-SAD-2025-08843</div><div class="td-sub">INV-5588 · Processing…</div></td><td>Blue Mountain Imports</td><td>—</td><td>JMKIN</td><td><span class="tag tag-proc">Processing</span></td><td><div class="act-row"><button class="act-btn g" style="opacity:.5">⏳</button></div></td></tr>
+                <tr><td><div class="td-ref">JM-SAD-2025-08839</div><div class="td-sub">INV-7741 · 2 days ago</div></td><td>Kingston Goods Ltd.</td><td>$8,920</td><td>JMKIN</td><td><span class="tag tag-blue">Submitted</span></td><td><div class="act-row"><button class="act-btn g">🔍 View</button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card">
+            <div class="card-hdr"><div class="card-title">Quick Actions</div></div>
+            <div class="qa-list">
+              <div class="qa-item"><div class="qa-ico g">📸</div><div><div class="qa-title">Upload Invoice</div><div class="qa-sub">Drag & drop or browse</div></div></div>
+              <div class="qa-item" onclick="go('s-hs',document.querySelectorAll('.nb')[5])"><div class="qa-ico b">🔍</div><div><div class="qa-title">HS Code Lookup</div><div class="qa-sub">Jamaica tariff schedule</div></div></div>
+              <div class="qa-item" onclick="toast('💱','Duty Calculator','Opening estimator…','var(--gold)')"><div class="qa-ico a">💱</div><div><div class="qa-title">Duty Calculator</div><div class="qa-sub">Estimate duties & GCT</div></div></div>
+              <div class="qa-item" onclick="go('s-whatsapp',document.querySelectorAll('.nb')[3])"><div class="qa-ico p">💬</div><div><div class="qa-title">WhatsApp Bot</div><div class="qa-sub">Active · 3 open chats</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><div class="card-title">Activity</div><div class="card-act">All</div></div>
+            <div class="act-feed">
+              <div class="act-item"><div class="act-dot" style="background:var(--green)"></div><div><div class="act-txt">SAD <strong>08847</strong> generated via WhatsApp</div><div class="act-time">2 hours ago</div></div></div>
+              <div class="act-item"><div class="act-dot" style="background:var(--blue)"></div><div><div class="act-txt"><strong>08846</strong> submitted to ASYCUDAWorld</div><div class="act-time">4 hours ago</div></div></div>
+              <div class="act-item"><div class="act-dot" style="background:var(--gold)"></div><div><div class="act-txt">INV-5588 extracting now…</div><div class="act-time">6 hours ago</div></div></div>
+              <div class="act-item"><div class="act-dot" style="background:var(--muted)"></div><div><div class="act-txt">July 2025 statement ready</div><div class="act-time">Yesterday</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     WHATSAPP SCREEN
+════════════════════════════════════════════ -->
+<div class="screen" id="s-whatsapp">
+  <div style="display:flex;gap:48px;align-items:center;max-width:900px;width:100%;margin:0 auto;padding:32px">
+    <div class="wa-left">
+      <h2>Invoice to SAD<br>via <span>WhatsApp</span></h2>
+      <p>Send a photo of any commercial invoice to the CustomsAI number. AI reads every field and sends you a summary to confirm in 30 seconds.</p>
+      <div class="wa-steps">
+        <div class="wa-step lit" id="ws1"><div class="wa-step-n">1</div><div class="wa-step-body"><strong>Send invoice photo</strong><p>Broker photos & sends to WhatsApp</p></div></div>
+        <div class="wa-step" id="ws2"><div class="wa-step-n">2</div><div class="wa-step-body"><strong>AI extracts all fields</strong><p>Claude Vision reads the invoice</p></div></div>
+        <div class="wa-step" id="ws3"><div class="wa-step-n">3</div><div class="wa-step-body"><strong>Broker confirms data</strong><p>Review summary, tap Confirm</p></div></div>
+        <div class="wa-step" id="ws4"><div class="wa-step-n">4</div><div class="wa-step-body"><strong>XML ready to upload</strong><p>Download from dashboard</p></div></div>
+      </div>
+      <div style="margin-top:20px;display:flex;gap:8px">
+        <button class="btn btn-p btn-sm" onclick="replayWA()">↺ Replay</button>
+        <button class="btn btn-s btn-sm" onclick="go('s-dash',document.querySelectorAll('.nb')[2])">Dashboard →</button>
+      </div>
+    </div>
+    <div class="wa-phone">
+      <div class="wa-bar">
+        <span style="color:var(--wa);font-size:17px;cursor:pointer">‹</span>
+        <div class="wa-av">CA</div>
+        <div><div class="wa-name-txt">CustomsAI Jamaica</div><div class="wa-online-txt">● Online</div></div>
+        <div style="margin-left:auto;display:flex;gap:14px;color:#aebac1;font-size:14px;cursor:pointer"><span>📞</span><span>⋮</span></div>
+      </div>
+      <div class="wa-chat" id="waChat"><div class="wa-date-div"><span>Today</span></div></div>
+      <div class="wa-inp">
+        <span style="color:#8696a0;font-size:18px">😊</span>
+        <div class="wa-inp-box">Type a message</div>
+        <span style="color:#8696a0;font-size:16px">📎</span>
+        <div class="wa-send">🎤</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     NOTIFICATIONS
+════════════════════════════════════════════ -->
+<div class="screen" id="s-notif">
+  <!-- Same sidebar -->
+  <nav class="sidebar">
+    <div class="sb-logo"><div class="sb-logo-row"><div class="sb-logo-ico">🛃</div><div class="sb-logo-name">CustomsAI</div></div><div class="sb-logo-sub">Jamaica Broker Platform</div></div>
+    <div class="sb-nav">
+      <div class="sb-sec">Main</div>
+      <div class="sb-item" onclick="go('s-dash',document.querySelectorAll('.nb')[2])"><span class="sb-ico">📊</span> Dashboard</div>
+      <div class="sb-item" onclick="openDrawer()"><span class="sb-ico">📋</span> SAD Entries</div>
+      <div class="sb-item"><span class="sb-ico">📸</span> Upload Invoice</div>
+      <div class="sb-sec">Account</div>
+      <div class="sb-item" onclick="go('s-settings',document.querySelectorAll('.nb')[6])"><span class="sb-ico">⚙️</span> Settings</div>
+    </div>
+    <div class="sb-user"><div class="sb-av">MR</div><div><div class="sb-uname">Marcus Reid</div><div class="sb-urole">Licensed Broker · Kingston</div></div></div>
+  </nav>
+  <div class="db-main">
+    <div class="topbar">
+      <div class="topbar-title">Notifications <span style="background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:8px">4 new</span></div>
+      <div class="topbar-r"><button class="btn btn-s btn-sm" onclick="toast('✅','All marked read','Notifications cleared','var(--green)')">Mark all read</button></div>
+    </div>
+    <div class="content" style="padding:0">
+      <div class="notif-list">
+        <div class="notif-item unread" onclick="openDrawer()">
+          <div class="notif-ico-wrap g">🎉</div>
+          <div class="notif-body">
+            <div class="notif-title">SAD Entry Generated — JM-SAD-2025-08847</div>
+            <div class="notif-sub">Invoice INV-2847 from Kingston Goods Ltd. has been processed. XML ready to download and upload to ASYCUDAWorld.</div>
+            <div class="notif-time">2 hours ago</div>
+          </div>
+          <div class="notif-right"><div class="unread-dot"></div><span class="tag tag-ok" style="font-size:10px">New</span></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-ico-wrap a">⚠️</div>
+          <div class="notif-body">
+            <div class="notif-title">HS Code Confidence Low — INV-5588</div>
+            <div class="notif-sub">AI classified goods as 8471.30.00 with only 74% confidence. Please verify the HS code before generating your SAD entry.</div>
+            <div class="notif-time">4 hours ago</div>
+          </div>
+          <div class="notif-right"><div class="unread-dot"></div><span class="tag tag-warn" style="font-size:10px">Warning</span></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-ico-wrap b">📋</div>
+          <div class="notif-body">
+            <div class="notif-title">Entry JM-SAD-2025-08846 submitted successfully</div>
+            <div class="notif-sub">Harbour View Trading entry was uploaded to ASYCUDAWorld and accepted. CIF Value: USD 12,800. Reference confirmed.</div>
+            <div class="notif-time">6 hours ago</div>
+          </div>
+          <div class="notif-right"><div class="unread-dot"></div><span class="tag tag-blue" style="font-size:10px">Info</span></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-ico-wrap r">💳</div>
+          <div class="notif-body">
+            <div class="notif-title">Professional plan renews in 7 days</div>
+            <div class="notif-sub">Your USD $249/month subscription renews on August 1, 2025. You've used 84 of 200 entries this period.</div>
+            <div class="notif-time">Yesterday</div>
+          </div>
+          <div class="notif-right"><div class="unread-dot"></div><span class="tag tag-err" style="font-size:10px">Billing</span></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ico-wrap g">✅</div>
+          <div class="notif-body">
+            <div class="notif-title">WhatsApp bot reconnected</div>
+            <div class="notif-sub">Your WhatsApp number +1 (876) 555-0190 is active and receiving messages. 3 conversations currently open.</div>
+            <div class="notif-time">2 days ago</div>
+          </div>
+          <div class="notif-right"></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ico-wrap b">📊</div>
+          <div class="notif-body">
+            <div class="notif-title">July 2025 monthly statement is ready</div>
+            <div class="notif-sub">You processed 84 entries last month with a total CIF value of USD 1.2M. Download your statement from the billing page.</div>
+            <div class="notif-time">3 days ago</div>
+          </div>
+          <div class="notif-right"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     HS CODE LOOKUP
+════════════════════════════════════════════ -->
+<div class="screen" id="s-hs">
+  <nav class="sidebar">
+    <div class="sb-logo"><div class="sb-logo-row"><div class="sb-logo-ico">🛃</div><div class="sb-logo-name">CustomsAI</div></div><div class="sb-logo-sub">Jamaica Broker Platform</div></div>
+    <div class="sb-nav">
+      <div class="sb-sec">Main</div>
+      <div class="sb-item" onclick="go('s-dash',document.querySelectorAll('.nb')[2])"><span class="sb-ico">📊</span> Dashboard</div>
+      <div class="sb-item" onclick="openDrawer()"><span class="sb-ico">📋</span> SAD Entries</div>
+      <div class="sb-sec">Tools</div>
+      <div class="sb-item on"><span class="sb-ico">🔍</span> HS Code Lookup</div>
+      <div class="sb-item"><span class="sb-ico">💱</span> Duty Calculator</div>
+      <div class="sb-sec">Account</div>
+      <div class="sb-item" onclick="go('s-settings',document.querySelectorAll('.nb')[6])"><span class="sb-ico">⚙️</span> Settings</div>
+    </div>
+    <div class="sb-user"><div class="sb-av">MR</div><div><div class="sb-uname">Marcus Reid</div><div class="sb-urole">Licensed Broker · Kingston</div></div></div>
+  </nav>
+  <div class="hs-main">
+    <div class="topbar">
+      <div class="topbar-title">HS Code Lookup — Jamaica Tariff Schedule</div>
+      <div class="topbar-r"><button class="btn btn-s btn-sm" onclick="go('s-dash',document.querySelectorAll('.nb')[2])">← Dashboard</button></div>
+    </div>
+    <div class="hs-content">
+      <div class="hs-left">
+        <div class="hs-search-wrap">
+          <div class="hs-search-title">Search by description or code</div>
+          <div class="hs-search-sub">Enter a product description and AI will suggest the correct HS code with duty rates for Jamaica.</div>
+          <div class="hs-search-row">
+            <input class="hs-search-input" id="hsSearchInput" placeholder="e.g. Laptop computers, Sneakers, Cooking oil…" value="Laptop computers">
+            <button class="hs-search-btn" onclick="runHSSearch()">🔍 Search</button>
+          </div>
+        </div>
+        <div class="hs-results" id="hsResults">
+          <div class="hs-result sel" onclick="hsSelect(this,'8471.30.00','Portable automatic data processing machines — laptops, notebooks')">
+            <div class="hs-result-code">8471.30.00</div>
+            <div class="hs-result-desc">Portable automatic data processing machines — laptops, notebooks, sub-notebooks</div>
+            <div class="hs-result-meta"><span>📊 Duty: 0%</span><span>🏷 GCT: 15%</span><span>🤖 AI match: 97%</span></div>
+          </div>
+          <div class="hs-result" onclick="hsSelect(this,'8471.41.00','Other automatic data processing machines')">
+            <div class="hs-result-code">8471.41.00</div>
+            <div class="hs-result-desc">Other automatic data processing machines comprising in the same housing</div>
+            <div class="hs-result-meta"><span>📊 Duty: 0%</span><span>🏷 GCT: 15%</span><span>🤖 AI match: 71%</span></div>
+          </div>
+          <div class="hs-result" onclick="hsSelect(this,'8471.49.00','Other data processing machines')">
+            <div class="hs-result-code">8471.49.00</div>
+            <div class="hs-result-desc">Other automatic data processing machines — other types presented in the form of systems</div>
+            <div class="hs-result-meta"><span>📊 Duty: 0%</span><span>🏷 GCT: 15%</span><span>🤖 AI match: 58%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="hs-right">
+        <div class="hs-detail" id="hsDetail">
+          <div class="hs-detail-title">Selected HS Code</div>
+          <div style="font-family:var(--mono);font-size:24px;font-weight:600;color:var(--green);margin-bottom:14px" id="hsDetailCode">8471.30.00</div>
+          <div class="hs-detail-row"><span class="hs-detail-lbl">Description</span><span class="hs-detail-val" id="hsDetailDesc">Portable ADP machines — laptops</span></div>
+          <div class="hs-detail-row"><span class="hs-detail-lbl">HS Chapter</span><span class="hs-detail-val">84 — Machinery & Computers</span></div>
+          <div class="hs-detail-row"><span class="hs-detail-lbl">Origin</span><span class="hs-detail-val">Any</span></div>
+          <div class="hs-ai-badge"><strong>🤖 AI Recommendation</strong>97% confident this matches your description. Verify against JCA tariff schedule before submission.</div>
+          <div class="duty-rates">
+            <div style="font-family:var(--syne);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Duty Breakdown (Jamaica)</div>
+            <div class="duty-row"><span>Custom Duty</span><span class="duty-rate">0%</span></div>
+            <div class="duty-row"><span>SCT</span><span class="duty-rate">0%</span></div>
+            <div class="duty-row"><span>GCT (VAT)</span><span class="duty-rate">15%</span></div>
+            <div class="duty-row"><span>Environmental Levy</span><span class="duty-rate">0.5%</span></div>
+            <div class="duty-row"><span style="color:var(--text)">Total Rate</span><span style="color:var(--gold)">15.5%</span></div>
+          </div>
+          <button class="btn btn-p btn-sm" style="width:100%;margin-top:14px;justify-content:center" onclick="toast('📋','HS Code Copied','8471.30.00 added to your entry','var(--green)')">Use This Code →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SETTINGS
+════════════════════════════════════════════ -->
+<div class="screen" id="s-settings">
+  <nav class="sidebar">
+    <div class="sb-logo"><div class="sb-logo-row"><div class="sb-logo-ico">🛃</div><div class="sb-logo-name">CustomsAI</div></div><div class="sb-logo-sub">Jamaica Broker Platform</div></div>
+    <div class="sb-nav">
+      <div class="sb-sec">Main</div>
+      <div class="sb-item" onclick="go('s-dash',document.querySelectorAll('.nb')[2])"><span class="sb-ico">📊</span> Dashboard</div>
+      <div class="sb-item" onclick="openDrawer()"><span class="sb-ico">📋</span> SAD Entries</div>
+      <div class="sb-sec">Account</div>
+      <div class="sb-item on"><span class="sb-ico">⚙️</span> Settings</div>
+      <div class="sb-item" onclick="go('s-notif',document.querySelectorAll('.nb')[4])"><span class="sb-ico">🔔</span> Notifications</div>
+    </div>
+    <div class="sb-user"><div class="sb-av">MR</div><div><div class="sb-uname">Marcus Reid</div><div class="sb-urole">Licensed Broker · Kingston</div></div></div>
+  </nav>
+  <div class="db-main">
+    <div class="topbar">
+      <div class="topbar-title">Settings</div>
+      <div class="topbar-r"><button class="btn btn-p btn-sm" onclick="toast('✅','Settings Saved','All changes have been saved','var(--green)')">Save Changes</button></div>
+    </div>
+    <div class="settings-content">
+      <!-- Profile -->
+      <div class="settings-section full">
+        <div class="settings-sec-hdr">Profile</div>
+        <div class="profile-section" style="display:flex;gap:20px;align-items:flex-start">
+          <div style="text-align:center">
+            <div class="profile-av">MR</div>
+            <button class="btn btn-s btn-sm" style="font-size:11px" onclick="toast('📸','Upload Photo','Choose a profile image','var(--blue)')">Change</button>
+          </div>
+          <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="ob-field"><label class="form-label">First Name</label><input class="form-input" value="Marcus"></div>
+            <div class="ob-field"><label class="form-label">Last Name</label><input class="form-input" value="Reid"></div>
+            <div class="ob-field full"><label class="form-label">Email</label><input class="form-input" value="marcus@kingstongoods.jm"></div>
+            <div class="ob-field"><label class="form-label">Phone</label><input class="form-input" value="+1 (876) 555-0190"></div>
+            <div class="ob-field"><label class="form-label">JCA License #</label><input class="form-input" value="JA-CB-2024-0441" style="font-family:var(--mono)"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Notifications -->
+      <div class="settings-section">
+        <div class="settings-sec-hdr">Notifications</div>
+        <div class="settings-row"><div><div class="settings-lbl">SAD entry generated</div><div class="settings-sub">Alert when an XML file is ready</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">Low HS confidence warning</div><div class="settings-sub">Alert when confidence is below 85%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">WhatsApp message received</div><div class="settings-sub">Push alert for new bot messages</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">Billing reminders</div><div class="settings-sub">Renewal and usage alerts</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">Weekly summary email</div><div class="settings-sub">Entry count and CIF totals</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <!-- WhatsApp -->
+      <div class="settings-section">
+        <div class="settings-sec-hdr">WhatsApp Bot</div>
+        <div class="settings-row"><div><div class="settings-lbl">Connected number</div><div class="settings-sub" style="color:var(--green)">+1 (876) 555-0190 ● Active</div></div><button class="btn btn-s btn-sm" onclick="toast('💬','Reconnecting','Refreshing WhatsApp link…','var(--wa)')">Reconnect</button></div>
+        <div class="settings-row"><div><div class="settings-lbl">Auto-confirm high confidence</div><div class="settings-sub">Skip review for entries above 96%</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">Default port of entry</div><div class="settings-sub">Used when port isn't on invoice</div></div><select class="form-input" style="width:auto;padding:5px 10px;font-size:12px"><option>JMKIN — Kingston</option><option>JMMOB — Montego Bay</option></select></div>
+      </div>
+      <!-- Security -->
+      <div class="settings-section">
+        <div class="settings-sec-hdr">Security</div>
+        <div class="settings-row"><div><div class="settings-lbl">Two-factor authentication</div><div class="settings-sub">Secure your account with 2FA</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><div><div class="settings-lbl">Change password</div><div class="settings-sub">Last changed 30 days ago</div></div><button class="btn btn-s btn-sm">Change</button></div>
+        <div class="settings-row"><div><div class="settings-lbl">Active sessions</div><div class="settings-sub">2 devices signed in</div></div><button class="btn btn-s btn-sm" style="color:var(--red);border-color:var(--red2)" onclick="toast('🚪','Signed out','All other sessions ended','var(--red)')">Sign out all</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── SCREEN NAV ───────────────────────────────────────────── */
+function go(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => { s.style.display='none'; s.classList.remove('active'); });
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('on'));
+  const s = document.getElementById(id);
+  s.style.display = 'flex';
+  requestAnimationFrame(() => { s.classList.add('active'); });
+  if (btn) btn.classList.add('on');
+  if (id === 's-whatsapp') { setTimeout(replayWA, 200); }
+}
+
+/* ── TOAST ────────────────────────────────────────────────── */
+let toastT;
+function toast(icon, title, sub, barColor = 'var(--green)') {
+  document.getElementById('t-icon').textContent = icon;
+  document.getElementById('t-title').textContent = title;
+  document.getElementById('t-sub').textContent = sub;
+  document.getElementById('t-bar').style.background = barColor;
+  const el = document.getElementById('toast');
+  clearTimeout(toastT);
+  el.classList.add('show');
+  toastT = setTimeout(() => el.classList.remove('show'), 3400);
+}
+
+/* ── DRAWER ───────────────────────────────────────────────── */
+function openDrawer() { document.getElementById('drawer').classList.add('open'); document.getElementById('drawerOv').classList.add('open'); }
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOv').classList.remove('open'); }
+
+/* ── MISC ─────────────────────────────────────────────────── */
+function sbSet(el) { el.closest('.sb-nav').querySelectorAll('.sb-item').forEach(n => n.classList.remove('on')); el.classList.add('on'); }
+function chipSel(el) { el.closest('.chip-row').querySelectorAll('.chip').forEach(c => c.classList.remove('on')); el.classList.add('on'); }
+function selectObPlan(el) { el.closest('.ob-plan-grid').querySelectorAll('.ob-plan').forEach(p => p.classList.remove('sel')); el.classList.add('sel'); }
+
+/* ── LOGIN ────────────────────────────────────────────────── */
+function doLogin() { go('s-dash', document.querySelectorAll('.nb')[2]); toast('👋','Welcome back, Marcus!','Dashboard loaded','var(--green)'); }
+
+/* ── ONBOARDING ───────────────────────────────────────────── */
+let obStep = 1;
+function obNext(step) {
+  document.getElementById('ob-p'+step).style.display = 'none';
+  document.getElementById('ob-d'+step).classList.remove('active'); document.getElementById('ob-d'+step).classList.add('done');
+  if (step < 4) document.getElementById('ob-l'+step).classList.add('done');
+  obStep = step + 1;
+  if (obStep <= 4) {
+    const next = document.getElementById('ob-p'+obStep);
+    next.style.display = '';
+    next.style.animation = 'none'; void next.offsetWidth; next.style.animation = '';
+    document.getElementById('ob-d'+obStep).classList.add('active');
+  }
+}
+function obBack(step) {
+  document.getElementById('ob-p'+step).style.display = 'none';
+  document.getElementById('ob-d'+(step-1)).classList.remove('done'); document.getElementById('ob-d'+(step-1)).classList.add('active');
+  document.getElementById('ob-d'+step).classList.remove('active','done');
+  if (step > 1) document.getElementById('ob-l'+(step-1)).classList.remove('done');
+  document.getElementById('ob-p'+(step-1)).style.display = '';
+}
+
+/* ── HS LOOKUP ────────────────────────────────────────────── */
+const hsData = {
+  'laptop': [['8471.30.00','Portable ADP machines — laptops, notebooks','0%','15%','97%'],['8471.41.00','Other ADP machines, in same housing','0%','15%','71%']],
+  'shoes': [['6403.99.00','Footwear — outer sole rubber, leather upper','20%','15%','95%'],['6402.99.00','Footwear — outer sole rubber/plastics','20%','15%','82%']],
+  'rice': [['1006.30.10','Semi-milled or wholly milled rice','0%','15%','99%'],['1006.20.00','Husked (brown) rice','0%','15%','78%']],
+  'phone': [['8517.12.00','Telephones for cellular networks (smartphones)','0%','15%','98%'],['8517.14.00','Other wireless telephones','0%','15%','72%']],
+  'clothing': [['6109.10.00','T-shirts — cotton','20%','15%','91%'],['6109.90.00','T-shirts — other textile materials','20%','15%','75%']],
+};
+function runHSSearch() {
+  const q = document.getElementById('hsSearchInput').value.toLowerCase();
+  let results = hsData['laptop'];
+  for (const [k,v] of Object.entries(hsData)) { if (q.includes(k)) { results = v; break; } }
+  const container = document.getElementById('hsResults');
+  container.innerHTML = '';
+  results.forEach(([code, desc, duty, gct, conf], i) => {
+    const d = document.createElement('div'); d.className = 'hs-result' + (i===0?' sel':'');
+    d.innerHTML = `<div class="hs-result-code">${code}</div><div class="hs-result-desc">${desc}</div><div class="hs-result-meta"><span>📊 Duty: ${duty}</span><span>🏷 GCT: ${gct}</span><span>🤖 AI match: ${conf}</span></div>`;
+    d.onclick = () => hsSelect(d, code, desc);
+    container.appendChild(d);
+  });
+  if (results.length) hsSelect(container.firstChild, results[0][0], results[0][1]);
+}
+function hsSelect(el, code, desc) {
+  document.querySelectorAll('.hs-result').forEach(r => r.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('hsDetailCode').textContent = code;
+  document.getElementById('hsDetailDesc').textContent = desc;
+}
+
+/* ── WHATSAPP ─────────────────────────────────────────────── */
+let waTimers = [], waRunning = false;
+function replayWA() {
+  waTimers.forEach(clearTimeout); waTimers = []; waRunning = false;
+  document.getElementById('waChat').innerHTML = '<div class="wa-date-div"><span>Today</span></div>';
+  document.querySelectorAll('.wa-step').forEach((s,i) => { s.classList.toggle('lit', i===0); });
+  startWA();
+}
+function startWA() {
+  if (waRunning) return; waRunning = true;
+  const chat = document.getElementById('waChat');
+  const add = (cls, html, delay) => waTimers.push(setTimeout(() => {
+    const d = document.createElement('div'); d.className = `wm ${cls}`; d.innerHTML = html;
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  }, delay));
+  const lit = (n, delay) => waTimers.push(setTimeout(() => {
+    document.querySelectorAll('.wa-step').forEach(s => s.classList.remove('lit'));
+    document.getElementById('ws'+n)?.classList.add('lit');
+  }, delay));
+
+  add('in', `<div class="wb">👋 Welcome to <strong>CustomsAI Jamaica</strong>!<br><br>Send me a 📸 photo of your commercial invoice and I'll extract all customs fields in seconds.</div><div class="wt">9:14 AM</div><div class="wa-qr"><div class="wa-qrbtn">💳 My Subscription</div><div class="wa-qrbtn">📋 Recent Entries</div></div>`, 700);
+
+  add('out', `<div class="inv-img-bub"><div class="inv-img"><div class="inv-preview"><div style="display:flex;justify-content:space-between;font-size:6px;font-weight:700;color:#333;margin-bottom:4px;text-transform:uppercase"><span>Commercial Invoice</span><span>#INV-2847</span></div><div class="inv-ln dk"></div><div class="inv-ln"></div><div class="inv-ln md"></div><div class="inv-ln sh"></div><hr style="border:none;border-top:1px solid #eee;margin:3px 0"><div class="inv-ln md"></div><div class="inv-ln sh"></div><div class="inv-amt">USD 4,850.00</div></div></div><div class="inv-cap">Invoice — Miami supplier</div></div><div class="wt" style="text-align:right">9:16 AM <span class="wtick">✓✓</span></div>`, 2200);
+  lit(2, 2400);
+
+  waTimers.push(setTimeout(() => {
+    const t = document.createElement('div'); t.className='wm in'; t.id='typ';
+    t.innerHTML = '<div class="typing-ind"><span></span><span></span><span></span></div>';
+    chat.appendChild(t); chat.scrollTop = chat.scrollHeight;
+  }, 2800));
+  waTimers.push(setTimeout(() => { const t = document.getElementById('typ'); if(t) t.remove(); }, 4200));
+
+  add('in', `<div class="proc-bub"><div class="proc-head"><div class="proc-icon">🤖</div><div><div style="font-size:11px;font-weight:600">AI Processing…</div><div style="font-size:10px;color:#888">Reading invoice</div></div></div><div style="display:flex;flex-direction:column;gap:3px"><div style="font-size:10px;color:#444;display:flex;align-items:center;gap:5px">✅ OCR complete</div><div style="font-size:10px;color:#444;display:flex;align-items:center;gap:5px">✅ HS classified</div><div style="font-size:10px;color:var(--wa);font-weight:500;display:flex;align-items:center;gap:5px">⚙️ Mapping ASYCUDA…</div></div></div><div class="wt">9:16 AM</div>`, 4300);
+  lit(3, 4600);
+
+  add('in', `<div class="proc-bub"><div class="proc-head"><div class="proc-icon">📄</div><div><div style="font-size:11px;font-weight:600">Invoice Extracted</div><div style="font-size:10px;color:#888">Confidence: 97% · 12 fields</div></div></div><div class="proc-rows"><div class="proc-row"><span class="proc-lbl">Importer</span><span class="proc-val">Kingston Goods Ltd.</span></div><div class="proc-row"><span class="proc-lbl">Supplier</span><span class="proc-val">Miami Imports Co.</span></div><div class="proc-div"></div><div class="proc-row"><span class="proc-lbl">HS Code</span><span class="proc-val">8471.30.00</span></div><div class="proc-row"><span class="proc-lbl">FOB Value</span><span class="proc-val">USD 4,850.00</span></div><div class="proc-row"><span class="proc-lbl">CIF Value</span><span class="proc-val">USD 5,240.00</span></div><div class="proc-row"><span class="proc-lbl">Port</span><span class="proc-val">JMKIN (Kingston)</span></div><div class="proc-div"></div><div class="proc-row"><span class="proc-lbl">Est. Duty</span><span class="proc-val" style="color:#e63946;font-weight:700">JMD 42,800</span></div><div class="proc-row"><span class="proc-lbl">Status</span><span class="badge-sm badge-warn">Ready to Review</span></div></div></div><div class="wt">9:16 AM</div>`, 5800);
+
+  add('in', `<div class="wb" style="font-size:12px">✅ All fields extracted! Does this look correct?</div><div class="wt">9:16 AM</div><div class="wa-qr"><div class="wa-qrbtn" onclick="waConfirm(this)">✅ Confirm & Generate SAD</div><div class="wa-qrbtn">✏️ Edit Fields</div><div class="wa-qrbtn">🔄 Re-scan</div></div>`, 7200);
+  waTimers.push(setTimeout(waConfirm, 9200));
+}
+function waConfirm(el) {
+  waTimers.forEach(clearTimeout);
+  const chat = document.getElementById('waChat');
+  document.querySelectorAll('.wa-step').forEach(s => s.classList.remove('lit'));
+  document.getElementById('ws4')?.classList.add('lit');
+  const m1 = document.createElement('div'); m1.className='wm out';
+  m1.innerHTML='<div class="wb">✅ Confirm & Generate SAD</div><div class="wt" style="text-align:right">9:17 AM <span class="wtick">✓✓</span></div>';
+  chat.appendChild(m1); chat.scrollTop = chat.scrollHeight;
+  setTimeout(() => {
+    const m2 = document.createElement('div'); m2.className='wm in';
+    m2.innerHTML=`<div class="success-bub"><div class="big">🎉</div><div class="title">SAD Entry Generated!</div><div class="sub">Kingston Goods Ltd. · INV-2847</div><div class="suc-div"></div><div class="suc-rows"><div class="suc-row"><span style="opacity:.75">Reference</span><span style="font-weight:600">JM-SAD-2025-08847</span></div><div class="suc-row"><span style="opacity:.75">File</span><span style="font-weight:600">SAD_INV2847.xml</span></div><div class="suc-row"><span style="opacity:.75">Fee</span><span style="font-weight:600">USD 3.00</span></div></div><div class="suc-link" onclick="go('s-dash',document.querySelectorAll('.nb')[2])">🌐 Open Dashboard →</div></div><div class="wt">9:17 AM</div>`;
+    chat.appendChild(m2); chat.scrollTop = chat.scrollHeight;
+    toast('🎉','SAD Generated!','JM-SAD-2025-08847 ready for ASYCUDAWorld','var(--green)');
+  }, 1200);
+  setTimeout(() => {
+    const m3 = document.createElement('div'); m3.className='wm in';
+    m3.innerHTML='<div class="wb" style="font-size:11px">📥 XML is ready to upload to <strong>ASYCUDAWorld</strong>. Send another invoice anytime 📸</div><div class="wt">9:17 AM</div>';
+    chat.appendChild(m3); chat.scrollTop = chat.scrollHeight;
+  }, 2800);
+}
+
+/* ── INIT ─────────────────────────────────────────────────── */
+window.onload = () => startWA();
+</script>
+</body>
+</html>
